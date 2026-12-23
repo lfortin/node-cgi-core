@@ -24,14 +24,10 @@
 import { createServer } from "node:http";
 import { parseArgs } from "node:util";
 import { randomUUID } from "node:crypto";
-import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createHandler, defaultConfig } from "../cgi-core.mjs";
-import { DEFAULT_CONFIG_FILE } from "../lib/constants.js";
-
-const require = createRequire(import.meta.url);
-const { version } = require("../package.json");
+import { VERSION, DEFAULT_CONFIG_FILE } from "../lib/constants.js";
 
 const options = {
   help: {
@@ -127,7 +123,7 @@ try {
 
 if (values.help) {
   console.log(`
-  cgi-server (cgi-core v${version}). Released under the MIT License.
+  cgi-server (cgi-core v${VERSION}). Released under the MIT License.
 
   -h, --help                    Display help
   -v, --version                 Display cgi-core version string
@@ -151,7 +147,7 @@ if (values.help) {
 }
 
 if (values.version) {
-  console.log(`v${version}`);
+  console.log(`v${VERSION}`);
   process.exit();
 }
 
