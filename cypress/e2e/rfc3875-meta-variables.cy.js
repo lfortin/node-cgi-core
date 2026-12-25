@@ -50,6 +50,10 @@ describe("RFC 3875 request meta-variables", () => {
     requestDump({ url: "/cgi-bin/rfc/dump.js/extra/Path" }).then(({ dump }) => {
       expect(dump.env.PATH_INFO).to.equal("/extra/Path");
     });
+
+    requestDump({ url: "/cgi-bin/rfc/dump.js/extra%20Path" }).then(({ dump }) => {
+      expect(dump.env.PATH_INFO).to.equal("/extra Path");
+    });
   });
 
   it("leaves CONTENT_LENGTH and CONTENT_TYPE unset on a GET without a body", () => {

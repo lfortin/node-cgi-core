@@ -307,8 +307,6 @@ SERVER_PROTOCOL
 SERVER_SOFTWARE
 ```
 
-`SCRIPT_NAME` is the URI path of the script, including the configured `urlPath`. For example, with `urlPath: "/cgi"`, a request for `/cgi/env.js` sets `SCRIPT_NAME=/cgi/env.js`.
-
 ## 🔁 Using a Reverse Proxy (e.g., Nginx)
 
 While `cgi-core` is capable of serving CGI scripts directly over HTTP/1.1, it's often recommended to use a **reverse proxy** like **Nginx** in front of your Node.js server for:
@@ -377,7 +375,7 @@ http {
 
 ## Notable Releases
 
-v2.0.0 - RFC 3875 CGI contract updates: `SCRIPT_NAME` includes `urlPath`, script `cwd` is the script directory, `REMOTE_USER` is set for Basic/Digest auth, client redirects without `Status` return 302, local redirects are reprocessed, and indexed queries are passed as `argv` (2026-12-23)
+v2.0.0 - RFC 3875 CGI contract updates, including the breaking change that `SCRIPT_NAME` includes `urlPath` (2026-12-25)
 
 v1.5.0 - `requestTimeout`: Setting `0` now disables the timeout (2026-08-30)
 

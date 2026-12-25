@@ -186,7 +186,11 @@ function spawnProcess(params) {
   const ac = new AbortController();
 
   const exec = execPath || fullFilePath;
-  const searchWords = getIndexedSearchWords(req.method, env.QUERY_STRING);
+  const searchWords = getIndexedSearchWords(
+    req.method,
+    env.QUERY_STRING,
+    useShell,
+  );
   const args = execPath
     ? [fullFilePath, ...searchWords]
     : [...searchWords];

@@ -276,6 +276,27 @@ script.cgi`);
       assert.strictEqual(env.REMOTE_ADDR, "192.168.1.10");
       assert.strictEqual(env.SCRIPT_NAME, "/cgi-bin/test.cgi");
     });
+    it("should decode PATH_INFO", async () => {
+      const req = {
+        url: "/cgi-bin/script.cgi/extra%20Path%2FMore",
+        method: "GET",
+        httpVersion: "1.1",
+        headers: {},
+        socket: {
+          localAddress: "127.0.0.1",
+          localPort: 3001,
+        },
+      };
+      const extraInfo = {
+        filePath: "script.cgi",
+        fullFilePath: "/var/www/cgi-bin/script.cgi",
+        urlPath: "/cgi-bin",
+        trustProxy: false,
+      };
+
+      const env = createEnvObject(req, extraInfo);
+      assert.strictEqual(env.PATH_INFO, "/extra Path/More");
+    });
     it("should include the configured urlPath in SCRIPT_NAME", async () => {
       const req = {
         url: "/cgi/files/script.cgi",
@@ -342,6 +363,14 @@ script.cgi`);
     it("should decode indexed GET query words", async () => {
       const words = getIndexedSearchWords("GET", "foo+bar");
       assert.deepStrictEqual(words, ["foo", "bar"]);
+    });
+    it("should leave decoded words unescaped when no shell is used", async () => {
+      const words = getIndexedSearchWords("GET", "foo%20bar");
+      assert.deepStrictEqual(words, ["foo bar"]);
+    });
+    it("should escape decoded words only when a shell is used", async () => {
+      const words = getIndexedSearchWords("GET", "foo%20bar", true);
+      assert.deepStrictEqual(words, [IS_WINDOWS ? "foo bar" : "foo\\ bar"]);
     });
     it("should skip argv when the query contains an unencoded equals sign", async () => {
       const words = getIndexedSearchWords("GET", "foo=bar");

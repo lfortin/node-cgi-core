@@ -25,6 +25,13 @@ describe("RFC 3875 request handling", () => {
         expect(dump.env.REQUEST_METHOD).to.equal("GET");
       },
     );
+
+    requestDump({ url: "/cgi-bin/rfc/dump.js/extra%20Path" }).then(
+      ({ response, dump }) => {
+        expect(response.status).to.equal(200);
+        expect(dump.env.PATH_INFO).to.equal("/extra Path");
+      },
+    );
   });
 
   it("exposes the GET query string in QUERY_STRING", () => {
@@ -156,6 +163,14 @@ describe("RFC 3875 request handling", () => {
       expect(dump.argv).to.include("foo");
       expect(dump.argv).to.include("bar");
     });
+
+    requestDump({ url: "/cgi-bin/rfc/dump.js?foo%20bar+baz" }).then(
+      ({ dump }) => {
+        expect(dump.argv).to.include("foo bar");
+        expect(dump.argv).to.include("baz");
+        expect(dump.argv).to.not.include("foo\\ bar");
+      },
+    );
   });
 
   it("executes CGI scripts written in Perl, Python, Ruby, and Bash", () => {
