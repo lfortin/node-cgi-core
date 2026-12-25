@@ -11,7 +11,7 @@ const config = {
   filePath: "./cgi-bin",
   extensions: {
     "/usr/bin/perl": ["pl", "cgi"],
-    "/usr/bin/python": ["py"],
+    "/usr/bin/python3": ["py"],
     "/usr/local/bin/node": ["js", "node"],
   },
   debugOutput: false,

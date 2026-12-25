@@ -15,7 +15,7 @@ const {
   isAbsoluteUri,
   isLocalPathLocation,
 } = require("../lib/util");
-const { IS_WINDOWS } = require("../lib/constants");
+const { IS_WINDOWS, DEFAULT_EXTENSIONS } = require("../lib/constants");
 const { version } = require("../package.json");
 
 const config = {
@@ -23,7 +23,7 @@ const config = {
   filePath: process.cwd(),
   extensions: {
     "/usr/bin/perl": ["pl", "cgi"],
-    "/usr/bin/python": ["py"],
+    "/usr/bin/python3": ["py"],
     "/usr/local/bin/node": ["js", "node"],
   },
   indexExtension: "js",
@@ -100,6 +100,10 @@ script.cgi`);
     it("should return null", async () => {
       const execPath = getExecPath("/cgi-bin/script.exe", config.extensions);
       assert.strictEqual(execPath, null);
+    });
+    it("should use python3 as the POSIX default interpreter for .py", async () => {
+      const execPath = getExecPath("/cgi-bin/env.py", DEFAULT_EXTENSIONS);
+      assert.strictEqual(execPath, IS_WINDOWS ? "python" : "/usr/bin/python3");
     });
   });
   describe("createEnvObject", () => {

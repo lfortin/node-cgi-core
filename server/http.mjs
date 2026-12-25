@@ -30,7 +30,7 @@ const callback = createHandler({
   filePath: "./cgi-bin",
   extensions: {
     "/usr/bin/perl": ["pl", "cgi"],
-    "/usr/bin/python": ["py"],
+    "/usr/bin/python3": ["py"],
     "/usr/bin/ruby": ["rb"],
     "/bin/bash": ["sh"],
     "/usr/local/bin/node": ["js", "node"],
