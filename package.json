@@ -5,7 +5,7 @@
   "homepage": "https://lfortin.github.io/cgi-core",
   "repository": {
     "type": "git",
-    "url": "git://github.com/lfortin/node-cgi-core.git"
+    "url": "git+https://github.com/lfortin/node-cgi-core.git"
   },
   "bugs": {
     "url": "https://github.com/lfortin/node-cgi-core/issues"
