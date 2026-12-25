@@ -174,12 +174,8 @@ my $script_path = $ENV{'SCRIPT_FILENAME'}
 my $script_dir = dirname($script_path);
 
 # 3. Cleanly resolve script URL prefix without duplicate slashes
-my $web_base_url    = "/cgi-bin";
 my $raw_script_name = $ENV{'SCRIPT_NAME'} // '';
-(my $script_url_path = $raw_script_name) =~ s{[^/]+$}{}; # Remove script file name
-
-# Combine base paths cleanly
-my $base_href = File::Spec::Unix->catdir($web_base_url, $script_url_path);
+(my $base_href = $raw_script_name) =~ s{[^/]+$}{}; # Remove script file name
 $base_href =~ s{/{2,}}{/}g;
 $base_href .= '/' unless $base_href =~ m{/$};
 

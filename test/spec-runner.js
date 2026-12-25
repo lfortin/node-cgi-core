@@ -9,6 +9,11 @@ const {
   HeaderError,
   splitOutput,
   getRequestLogger,
+  buildScriptName,
+  getRemoteUser,
+  getIndexedSearchWords,
+  isAbsoluteUri,
+  isLocalPathLocation,
 } = require("../lib/util");
 const { IS_WINDOWS } = require("../lib/constants");
 const { version } = require("../package.json");
@@ -126,6 +131,7 @@ script.cgi`);
         extraInfo = {
           filePath: "files/script.cgi",
           fullFilePath: "C:\\Users\\username\\cgi-bin\\files\\script.cgi",
+          urlPath: "/cgi-bin",
           env: { ANOTHER_VAR: "another value" },
           trustProxy: false,
         };
@@ -133,6 +139,7 @@ script.cgi`);
         extraInfo = {
           filePath: "files/script.cgi",
           fullFilePath: "/home/username/cgi-bin/files/script.cgi",
+          urlPath: "/cgi-bin",
           env: { ANOTHER_VAR: "another value" },
           trustProxy: false,
         };
@@ -182,8 +189,9 @@ script.cgi`);
       assert.strictEqual(env.SERVER_NAME, "127.0.0.1");
       assert.notStrictEqual(env.HTTPS, "on");
       assert.strictEqual(env.AUTH_TYPE, "Bearer");
-      assert.strictEqual(env.SCRIPT_NAME, "/files/script.cgi");
+      assert.strictEqual(env.SCRIPT_NAME, "/cgi-bin/files/script.cgi");
       assert.strictEqual(env.ANOTHER_VAR, "another value");
+      assert.strictEqual(env.REMOTE_USER, undefined);
 
       env = createEnvObject(
         req,
@@ -258,6 +266,7 @@ script.cgi`);
       const extraInfo = {
         filePath: "test.cgi",
         fullFilePath: "/var/www/cgi-bin/test.cgi",
+        urlPath: "/cgi-bin",
         trustProxy: true,
       };
 
@@ -265,6 +274,85 @@ script.cgi`);
       assert.strictEqual(env.SERVER_NAME, "127.0.0.1");
       assert.strictEqual(env.SERVER_PORT, "8080");
       assert.strictEqual(env.REMOTE_ADDR, "192.168.1.10");
+      assert.strictEqual(env.SCRIPT_NAME, "/cgi-bin/test.cgi");
+    });
+    it("should include the configured urlPath in SCRIPT_NAME", async () => {
+      const req = {
+        url: "/cgi/files/script.cgi",
+        method: "GET",
+        httpVersion: "1.1",
+        headers: {},
+        socket: {
+          localAddress: "127.0.0.1",
+          localPort: 3001,
+          remoteAddress: "127.0.0.1",
+        },
+      };
+      const extraInfo = {
+        filePath: "files/script.cgi",
+        fullFilePath: "/var/www/cgi/files/script.cgi",
+        urlPath: "/cgi",
+        trustProxy: false,
+      };
+
+      const env = createEnvObject(req, extraInfo);
+      assert.strictEqual(env.SCRIPT_NAME, "/cgi/files/script.cgi");
+      assert.strictEqual(
+        buildScriptName("/cgi/", "files/script.cgi"),
+        "/cgi/files/script.cgi",
+      );
+    });
+    it("should set REMOTE_USER from Basic and Digest credentials", async () => {
+      const req = {
+        url: "/cgi-bin/test.cgi",
+        method: "GET",
+        httpVersion: "1.1",
+        headers: {
+          authorization: `Basic ${Buffer.from("rfcuser:rfcpass").toString("base64")}`,
+        },
+        socket: {
+          localAddress: "127.0.0.1",
+          localPort: 3001,
+          remoteAddress: "127.0.0.1",
+        },
+      };
+      const extraInfo = {
+        filePath: "test.cgi",
+        fullFilePath: "/var/www/cgi-bin/test.cgi",
+        urlPath: "/cgi-bin",
+        trustProxy: false,
+      };
+
+      let env = createEnvObject(req, extraInfo);
+      assert.strictEqual(env.AUTH_TYPE, "Basic");
+      assert.strictEqual(env.REMOTE_USER, "rfcuser");
+      assert.strictEqual(
+        getRemoteUser('Digest username="digestuser", realm="cgi"'),
+        "digestuser",
+      );
+
+      req.headers.authorization =
+        'Digest username="digestuser", realm="cgi", nonce="abc"';
+      env = createEnvObject(req, extraInfo);
+      assert.strictEqual(env.AUTH_TYPE, "Digest");
+      assert.strictEqual(env.REMOTE_USER, "digestuser");
+    });
+  });
+  describe("getIndexedSearchWords", () => {
+    it("should decode indexed GET query words", async () => {
+      const words = getIndexedSearchWords("GET", "foo+bar");
+      assert.deepStrictEqual(words, ["foo", "bar"]);
+    });
+    it("should skip argv when the query contains an unencoded equals sign", async () => {
+      const words = getIndexedSearchWords("GET", "foo=bar");
+      assert.deepStrictEqual(words, []);
+    });
+  });
+  describe("Location classification", () => {
+    it("should distinguish absolute and local Location values", async () => {
+      assert.strictEqual(isAbsoluteUri("http://example.com/elsewhere"), true);
+      assert.strictEqual(isLocalPathLocation("/cgi-bin/rfc/dump.js"), true);
+      assert.strictEqual(isLocalPathLocation("//example.com/x"), false);
     });
   });
   describe("parseResponse", () => {

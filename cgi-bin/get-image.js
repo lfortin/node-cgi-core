@@ -20,8 +20,9 @@
 // WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 const { createReadStream, statSync } = require("node:fs");
+const { resolve } = require("node:path");
 
-const filePath = "./images/logo.jpg";
+const filePath = resolve(__dirname, "../images/logo.jpg");
 const fileStats = statSync(filePath);
 const fileSize = fileStats.size;
 

@@ -296,6 +296,7 @@ QUERY_STRING
 REMOTE_ADDR
 REMOTE_HOST
 REMOTE_PORT
+REMOTE_USER
 REQUEST_METHOD
 REQUEST_URI
 SCRIPT_FILENAME
@@ -305,6 +306,8 @@ SERVER_PORT
 SERVER_PROTOCOL
 SERVER_SOFTWARE
 ```
+
+`SCRIPT_NAME` is the URI path of the script, including the configured `urlPath`. For example, with `urlPath: "/cgi"`, a request for `/cgi/env.js` sets `SCRIPT_NAME=/cgi/env.js`.
 
 ## 🔁 Using a Reverse Proxy (e.g., Nginx)
 
@@ -373,6 +376,8 @@ http {
 ```
 
 ## Notable Releases
+
+v2.0.0 - RFC 3875 CGI contract updates: `SCRIPT_NAME` includes `urlPath`, script `cwd` is the script directory, `REMOTE_USER` is set for Basic/Digest auth, client redirects without `Status` return 302, local redirects are reprocessed, and indexed queries are passed as `argv` (2026-12-23)
 
 v1.5.0 - `requestTimeout`: Setting `0` now disables the timeout (2026-08-30)
 

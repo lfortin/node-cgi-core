@@ -24,10 +24,15 @@
 
 Object.defineProperty(exports, "__esModule", { value: true });
 
-const { resolve, isAbsolute } = require("node:path");
+const { resolve, isAbsolute, dirname } = require("node:path");
 const { access, constants } = require("node:fs/promises");
 const { spawn } = require("node:child_process");
-const { getUrlFilePath, getExecPath, createEnvObject } = require("./lib/util");
+const {
+  getUrlFilePath,
+  getExecPath,
+  createEnvObject,
+  getIndexedSearchWords,
+} = require("./lib/util");
 const {
   errorHandler,
   terminateRequest,
@@ -74,7 +79,7 @@ function createHandler(configOptions = {}) {
     absolutePaths[execPath] = isAbsolute(execPath);
   });
 
-  return async function (req, res) {
+  return async function handleCgiRequest(req, res) {
     const filePath = getUrlFilePath(req.url, config);
 
     if (filePath === null) {
@@ -110,6 +115,7 @@ function createHandler(configOptions = {}) {
       env = createEnvObject(req, {
         filePath,
         fullFilePath,
+        urlPath: config.urlPath,
         env: config.env,
         trustProxy: config.trustProxy,
       });
@@ -138,14 +144,37 @@ function createHandler(configOptions = {}) {
       return true;
     }
 
-    await streamRequestPayload(cgiProcess, req, res, config);
-    streamResponsePayload(cgiProcess, req, res, config);
+    if (!req.cgiCloseHooked) {
+      req.cgiCloseHooked = true;
+      res.on("close", () => {
+        req.cgiAbort?.();
+        req.destroy();
+      });
+    }
 
-    res.on("close", () => {
+    req.cgiAbort = () => {
       ac?.abort();
-      req.destroy();
       clearTimeout(timeoutId);
-    });
+    };
+
+    await streamRequestPayload(cgiProcess, req, res, config);
+    const responseResult = await streamResponsePayload(
+      cgiProcess,
+      req,
+      res,
+      config,
+    );
+
+    if (responseResult?.localRedirect) {
+      req.cgiRedirectCount = (req.cgiRedirectCount || 0) + 1;
+      if (req.cgiRedirectCount > 10) {
+        terminateRequest(req, res, 500, config);
+        return true;
+      }
+
+      req.url = responseResult.localRedirect;
+      return handleCgiRequest(req, res);
+    }
 
     return true;
   };
@@ -157,12 +186,16 @@ function spawnProcess(params) {
   const ac = new AbortController();
 
   const exec = execPath || fullFilePath;
-  const args = execPath ? [fullFilePath] : [];
+  const searchWords = getIndexedSearchWords(req.method, env.QUERY_STRING);
+  const args = execPath
+    ? [fullFilePath, ...searchWords]
+    : [...searchWords];
 
   // If execPath is provided, use it as interpreter (e.g., /usr/bin/perl), passing fullFilePath as argument
   // If not, assume fullFilePath is executable (script with shebang or binary)
   const cgiProcess = spawn(exec, args, {
     env,
+    cwd: dirname(fullFilePath),
     shell: useShell,
     windowsHide: true,
     maxBuffer: config.maxBuffer,
